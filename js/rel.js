@@ -128,6 +128,33 @@ if (nav) {
     ]) || "Veículo não informado";
   }
 
+  function relatedName(storageKey, id, fields, fallback) {
+  const items = readArray([storageKey]);
+  const item = items[Number(id)];
+
+  if (!item) return fallback;
+
+  return valueFrom(item, fields) || fallback;
+}
+
+function fuelingVehicleText(record) {
+  return relatedName(
+    "frotaAG4Vehicles",
+    record.vehicleId,
+    ["plate", "placa", "name", "nome", "model", "modelo"],
+    vehicleText(record)
+  );
+}
+
+function fuelingDriverText(record) {
+  return relatedName(
+    "frotaAG4Drivers",
+    record.driverId,
+    ["name", "nome", "fullName", "driverName"],
+    "Motorista não informado"
+  );
+}
+
   function renderRecords(containerId, emptyId, records, makeContent) {
     const container = document.querySelector(`#${containerId}`);
     const empty = document.querySelector(`#${emptyId}`);
@@ -175,8 +202,8 @@ if (nav) {
   });
 
   const fuelingTotal = fuelings.reduce((total, item) =>
-    total + amountFrom(item, ["cost", "amount", "valor", "total"]), 0
-  );
+  total + amountFrom(item, ["value", "cost", "amount", "valor", "total"]), 0
+);
 
   const maintenanceTotal = maintenances.reduce((total, item) =>
     total + amountFrom(item, ["cost", "amount", "valor", "total"]), 0
@@ -207,12 +234,23 @@ if (nav) {
   document.querySelector("#expenseTotal").textContent =
     `Total: ${formatMoney(expenseTotal)}`;
 
-  renderRecords("fuelingList", "fuelingEmpty", fuelings, record => `
-    <strong>${escapeHTML(vehicleText(record))}</strong>
+  renderRecords("fuelingList", "fuelingEmpty", fuelings, record => {
+  const liters = Number(record.liters);
+  const odometer = Number(record.odometer);
+  const consumption = Number(record.consumption);
+  const amount = amountFrom(record, ["value", "cost", "amount", "valor", "total"]);
+
+  return `
+    <strong>${escapeHTML(fuelingVehicleText(record))}</strong>
     <span>${escapeHTML(formatDate(getDate(record)))}</span>
-    <span>${escapeHTML(valueFrom(record, ["fuel", "fuelType", "combustivel", "tipoCombustivel"]) || "Abastecimento")}</span>
-    <span>Valor: ${formatMoney(amountFrom(record, ["cost", "amount", "valor", "total"]))}</span>
-  `);
+    <span>Motorista: ${escapeHTML(fuelingDriverText(record))}</span>
+    <span>Combustível: ${escapeHTML(valueFrom(record, ["fuel", "fuelType", "combustivel", "tipoCombustivel"]) || "Não informado")}</span>
+    <span>Litros: ${Number.isFinite(liters) ? `${liters.toLocaleString("pt-BR")} L` : "Não informado"}</span>
+    <span>Quilometragem: ${Number.isFinite(odometer) ? `${odometer.toLocaleString("pt-BR")} km` : "Não informada"}</span>
+    <span>Consumo: ${Number.isFinite(consumption) ? `${consumption.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km/L` : "Não informado"}</span>
+    <span>Valor: ${formatMoney(amount)}</span>
+  `;
+});
 
   renderRecords("revisionList", "revisionEmpty", revisions, record => `
     <strong>${escapeHTML(vehicleText(record))}</strong>
