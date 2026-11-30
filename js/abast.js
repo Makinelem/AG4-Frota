@@ -153,7 +153,10 @@ if (!session) {
   function renderFuelings() {
     const records = getList(fuelingKey)
       .map((record, index) => ({ ...record, originalIndex: index }))
-      .sort((a, b) => new Date(b.date) - new Date(a.date));
+      .sort((a, b) =>
+        (new Date(b.date) - new Date(a.date)) ||
+        ((Number(b.odometer) || 0) - (Number(a.odometer) || 0))
+      );
 
     list.innerHTML = records.map(record => {
       const date = record.date
