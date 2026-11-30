@@ -270,6 +270,14 @@ if (!session) {
         vehicle.year || "";
       document.querySelector("#detailColor").textContent =
         vehicle.color || "";
+      document.querySelector("#detailTare").textContent =
+        vehicle.tareEnabled ? `${vehicle.tare} kg` : "Não informada";
+      
+      document.querySelector("#detailTareDate").textContent =
+        vehicle.tareEnabled ? vehicle.tareDate : "—";
+      
+      document.querySelector("#detailTareTime").textContent =
+        vehicle.tareEnabled ? vehicle.tareTime : "—";
 
       vehicleDetailsDialog.showModal();
     }
