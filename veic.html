@@ -93,6 +93,26 @@
       </div>
       <label for="color">Cor</label>
       <input id="color" name="color" maxlength="40" required>
+      <label class="checkbox-label" for="tareEnabled">
+        <input id="tareEnabled" name="tareEnabled" type="checkbox">
+        Tara
+      </label>
+      
+      <div id="tareFields" hidden>
+        <label for="tare">Tara (kg)</label>
+        <input id="tare" name="tare" type="number" min="0" step="any">
+      
+        <div class="form-row">
+          <div>
+            <label for="tareDate">Data</label>
+            <input id="tareDate" name="tareDate" type="date">
+          </div>
+          <div>
+            <label for="tareTime">Hora</label>
+            <input id="tareTime" name="tareTime" type="time">
+          </div>
+        </div>
+      </div>
 
       <p id="formError" class="error-message" role="alert"></p>
 
