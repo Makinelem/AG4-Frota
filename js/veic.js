@@ -16,28 +16,91 @@ if (!session) {
   const vehicleList = document.querySelector("#vehicleList");
   const emptyMessage = document.querySelector("#emptyMessage");
   const formError = document.querySelector("#formError");
-  const vehicleDetailsDialog = document.querySelector("#vehicleDetailsDialog");
-  const closeDetailsButton = document.querySelector("#closeDetailsButton");
-  const confirmDeleteDialog = document.querySelector("#confirmDeleteDialog");
-  const cancelDeleteButton = document.querySelector("#cancelDeleteButton");
-  const confirmDeleteButton = document.querySelector("#confirmDeleteButton");
+  const vehicleDetailsDialog =
+    document.querySelector("#vehicleDetailsDialog");
+  const closeDetailsButton =
+    document.querySelector("#closeDetailsButton");
+  const confirmDeleteDialog =
+    document.querySelector("#confirmDeleteDialog");
+  const cancelDeleteButton =
+    document.querySelector("#cancelDeleteButton");
+  const confirmDeleteButton =
+    document.querySelector("#confirmDeleteButton");
+
+  const tareEnabled = document.querySelector("#tareEnabled");
+  const tareFields = document.querySelector("#tareFields");
+  const tareInput = document.querySelector("#tare");
+  const tareDateInput = document.querySelector("#tareDate");
+  const tareTimeInput = document.querySelector("#tareTime");
 
   const storageKey = "frotaAG4Vehicles";
   let editingIndex = null;
 
-  if (userInfo) userInfo.textContent = session.name || "";
+  if (userInfo) {
+    userInfo.textContent = session.name || "";
+  }
 
   const tabs = [
-    { label: "Início", href: "app.html", icon: "img/ini.svg", roles: ["usuario", "gerente", "administrador"] },
-    { label: "Veículos", href: "veic.html", icon: "img/vei.svg", roles: ["usuario", "gerente", "administrador"] },
-    { label: "Motoristas", href: "mot.html", icon: "img/mot.svg", roles: ["usuario", "gerente", "administrador"] },
-    { label: "Abastecimentos", href: "abast.html", icon: "img/aba.svg", roles: ["gerente", "administrador"] },
-    { label: "Revisão", href: "rev.html", icon: "img/rev.svg", roles: ["gerente", "administrador"] },
-    { label: "Manutenção", href: "manut.html", icon: "img/man.svg", roles: ["gerente", "administrador"] },
-    { label: "Estoque", href: "est.html", icon: "img/est.svg", roles: ["gerente", "administrador"] },
-    { label: "Financeiro", href: "finan.html", icon: "img/fin.svg", roles: ["gerente", "administrador"] },
-    { label: "Relatórios", href: "rel.html", icon: "img/rel.svg", roles: ["gerente", "administrador"] },
-    { label: "Usuários", href: "user.html", icon: "img/use.svg", roles: ["administrador"] }
+    {
+      label: "Início",
+      href: "app.html",
+      icon: "img/ini.svg",
+      roles: ["usuario", "gerente", "administrador"]
+    },
+    {
+      label: "Veículos",
+      href: "veic.html",
+      icon: "img/vei.svg",
+      roles: ["usuario", "gerente", "administrador"]
+    },
+    {
+      label: "Motoristas",
+      href: "mot.html",
+      icon: "img/mot.svg",
+      roles: ["usuario", "gerente", "administrador"]
+    },
+    {
+      label: "Abastecimentos",
+      href: "abast.html",
+      icon: "img/aba.svg",
+      roles: ["usuario", "gerente", "administrador"]
+    },
+    {
+      label: "Revisão",
+      href: "rev.html",
+      icon: "img/rev.svg",
+      roles: ["gerente", "administrador"]
+    },
+    {
+      label: "Manutenção",
+      href: "manut.html",
+      icon: "img/man.svg",
+      roles: ["gerente", "administrador"]
+    },
+    {
+      label: "Estoque",
+      href: "est.html",
+      icon: "img/est.svg",
+      roles: ["gerente", "administrador"]
+    },
+    {
+      label: "Financeiro",
+      href: "finan.html",
+      icon: "img/fin.svg",
+      roles: ["gerente", "administrador"]
+    },
+    {
+      label: "Relatórios",
+      href: "rel.html",
+      icon: "img/rel.svg",
+      roles: ["gerente", "administrador"]
+    },
+    {
+      label: "Usuários",
+      href: "user.html",
+      icon: "img/use.svg",
+      roles: ["administrador"]
+    }
   ];
 
   const paginaAtual = location.pathname.split("/").pop();
@@ -46,7 +109,8 @@ if (!session) {
     nav.innerHTML = tabs
       .filter(tab => tab.roles.includes(session.role))
       .map(tab => `
-        <a class="nav-link ${tab.href === paginaAtual ? "active" : ""}" href="${tab.href}">
+        <a class="nav-link ${tab.href === paginaAtual ? "active" : ""}"
+           href="${tab.href}">
           <img src="${tab.icon}" alt="">
           <span>${tab.label}</span>
         </a>
@@ -56,7 +120,8 @@ if (!session) {
     const navScrollKey = "frotaAG4NavScroll";
 
     requestAnimationFrame(() => {
-      nav.scrollLeft = Number(sessionStorage.getItem(navScrollKey)) || 0;
+      nav.scrollLeft =
+        Number(sessionStorage.getItem(navScrollKey)) || 0;
     });
 
     nav.addEventListener("scroll", () => {
@@ -64,9 +129,30 @@ if (!session) {
     });
   }
 
+  function updateTareFields() {
+    const enabled = tareEnabled.checked;
+
+    tareFields.hidden = !enabled;
+    tareInput.required = enabled;
+    tareDateInput.required = enabled;
+    tareTimeInput.required = enabled;
+
+    if (!enabled) {
+      tareInput.value = "";
+      tareDateInput.value = "";
+      tareTimeInput.value = "";
+    }
+  }
+
+  tareEnabled.addEventListener("change", updateTareFields);
+  updateTareFields();
+
   function getVehicles() {
     try {
-      const vehicles = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      const vehicles = JSON.parse(
+        localStorage.getItem(storageKey) || "[]"
+      );
+
       return Array.isArray(vehicles) ? vehicles : [];
     } catch {
       return [];
@@ -113,6 +199,7 @@ if (!session) {
 
   function openVehicleForm(vehicle = null, index = null) {
     vehicleForm.reset();
+    updateTareFields();
     formError.textContent = "";
     editingIndex = index;
 
@@ -128,6 +215,13 @@ if (!session) {
       document.querySelector("#model").value = vehicle.model || "";
       document.querySelector("#year").value = vehicle.year || "";
       document.querySelector("#color").value = vehicle.color || "";
+
+      tareEnabled.checked = Boolean(vehicle.tareEnabled);
+      tareInput.value = vehicle.tare || "";
+      tareDateInput.value = vehicle.tareDate || "";
+      tareTimeInput.value = vehicle.tareTime || "";
+
+      updateTareFields();
     }
 
     vehicleDialog.showModal();
@@ -136,13 +230,21 @@ if (!session) {
   function closeFormDialog() {
     vehicleDialog.close();
     vehicleForm.reset();
+    updateTareFields();
     formError.textContent = "";
     editingIndex = null;
-    document.querySelector("#formTitle").textContent = "Cadastrar veículo";
-    vehicleForm.querySelector('[type="submit"]').textContent = "Salvar veículo";
+
+    document.querySelector("#formTitle").textContent =
+      "Cadastrar veículo";
+
+    vehicleForm.querySelector('[type="submit"]').textContent =
+      "Salvar veículo";
   }
 
-  openFormButton.addEventListener("click", () => openVehicleForm());
+  openFormButton.addEventListener("click", () => {
+    openVehicleForm();
+  });
+
   closeFormButton.addEventListener("click", closeFormDialog);
   cancelFormButton.addEventListener("click", closeFormDialog);
 
@@ -152,14 +254,22 @@ if (!session) {
     const deleteButton = event.target.closest(".delete-vehicle");
 
     if (detailsButton) {
-      const vehicle = getVehicles()[Number(detailsButton.dataset.index)];
+      const vehicle = getVehicles()[
+        Number(detailsButton.dataset.index)
+      ];
+
       if (!vehicle) return;
 
-      document.querySelector("#detailName").textContent = vehicle.name || "";
-      document.querySelector("#detailPlate").textContent = vehicle.plate || "";
-      document.querySelector("#detailModel").textContent = vehicle.model || "";
-      document.querySelector("#detailYear").textContent = vehicle.year || "";
-      document.querySelector("#detailColor").textContent = vehicle.color || "";
+      document.querySelector("#detailName").textContent =
+        vehicle.name || "";
+      document.querySelector("#detailPlate").textContent =
+        vehicle.plate || "";
+      document.querySelector("#detailModel").textContent =
+        vehicle.model || "";
+      document.querySelector("#detailYear").textContent =
+        vehicle.year || "";
+      document.querySelector("#detailColor").textContent =
+        vehicle.color || "";
 
       vehicleDetailsDialog.showModal();
     }
@@ -167,11 +277,15 @@ if (!session) {
     if (editButton) {
       const index = Number(editButton.dataset.index);
       const vehicle = getVehicles()[index];
-      if (vehicle) openVehicleForm(vehicle, index);
+
+      if (vehicle) {
+        openVehicleForm(vehicle, index);
+      }
     }
 
     if (deleteButton) {
-      confirmDeleteDialog.dataset.deleteIndex = deleteButton.dataset.index;
+      confirmDeleteDialog.dataset.deleteIndex =
+        deleteButton.dataset.index;
       confirmDeleteDialog.showModal();
     }
   });
@@ -193,9 +307,16 @@ if (!session) {
       localStorage.setItem(storageKey, JSON.stringify(vehicles));
       renderVehicles();
 
-      const fuelings = JSON.parse(
-        localStorage.getItem("frotaAG4Fuelings") || "[]"
-      );
+      let fuelings = [];
+
+      try {
+        fuelings = JSON.parse(
+          localStorage.getItem("frotaAG4Fuelings") || "[]"
+        );
+      } catch {
+        fuelings = [];
+      }
+
       const vehicleInUse = fuelings.some(
         fueling => String(fueling.vehicleId) === String(index)
       );
@@ -204,7 +325,8 @@ if (!session) {
         document.querySelector("#feedback").textContent =
           "Veículo excluído. Confira os abastecimentos associados a ele.";
       } else {
-        document.querySelector("#feedback").textContent = "Veículo excluído.";
+        document.querySelector("#feedback").textContent =
+          "Veículo excluído.";
       }
     }
 
@@ -218,38 +340,44 @@ if (!session) {
     });
   }
 
-  vehicleForm.addEventListener("submit", event => {
-    event.preventDefault();
-    formError.textContent = "";
+ vehicleForm.addEventListener("submit", event => {
+  event.preventDefault();
+  formError.textContent = "";
 
-    const vehicle = {
-      name: document.querySelector("#name").value.trim(),
-      plate: document.querySelector("#plate").value.trim().toUpperCase(),
-      model: document.querySelector("#model").value.trim(),
-      year: document.querySelector("#year").value,
-      color: document.querySelector("#color").value.trim()
-    };
+  const vehicle = {
+    name: document.querySelector("#name").value.trim(),
+    plate: document.querySelector("#plate").value.trim().toUpperCase(),
+    model: document.querySelector("#model").value.trim(),
+    year: document.querySelector("#year").value,
+    color: document.querySelector("#color").value.trim(),
+    tareEnabled: tareEnabled.checked,
+    tare: tareEnabled.checked ? tareInput.value : "",
+    tareDate: tareEnabled.checked ? tareDateInput.value : "",
+    tareTime: tareEnabled.checked ? tareTimeInput.value : ""
+  };
 
-    const vehicles = getVehicles();
+  const vehicles = getVehicles();
 
-    const duplicatePlate = vehicles.some((item, index) =>
-      index !== editingIndex && item.plate === vehicle.plate
-    );
+  const duplicatePlate = vehicles.some((item, index) =>
+    index !== editingIndex && item.plate === vehicle.plate
+  );
 
-    if (duplicatePlate) {
-      formError.textContent = "Já existe um veículo cadastrado com essa placa.";
-      return;
-    }
+  if (duplicatePlate) {
+    formError.textContent =
+      "Já existe um veículo cadastrado com essa placa.";
+    return;
+  }
 
-     const wasEditing = editingIndex !== null;
+  const wasEditing = editingIndex !== null;
 
-    if (wasEditing) {
-      vehicles[editingIndex] = vehicle;
-    } else {
-      vehicles.push(vehicle);
-    }
+  if (wasEditing) {
+    vehicles[editingIndex] = vehicle;
+  } else {
+    vehicles.push(vehicle);
+  }
 
-    localStorage.setItem(storageKey, JSON.stringify(vehicles));
+  localStorage.setItem(storageKey, JSON.stringify(vehicles));
+  
     renderVehicles();
     closeFormDialog();
 
