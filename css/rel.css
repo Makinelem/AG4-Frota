@@ -81,3 +81,94 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.history-toolbar .filter-button {
+  margin-left: auto;
+}
+
+.filter-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.filter-button img {
+  width: 26px;
+  height: 26px;
+}
+
+.history-filters[hidden] {
+  display: none;
+}
+
+.history-filters {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid #d9e0e6;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.history-filters select {
+  width: 100%;
+  min-height: 110px;
+}
+
+.history-vehicle-group {
+  margin: 20px 0;
+}
+
+.history-table-wrap {
+  overflow-x: auto;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.history-table th,
+.history-table td {
+  padding: 10px;
+  border: 1px solid #d9e0e6;
+  text-align: left;
+  vertical-align: top;
+}
+
+.history-table th {
+  background: #f1f4f7;
+}
+
+@media print {
+  .topbar,
+  .bottom-nav,
+  .page-heading,
+  #reportMessage,
+  .history-toolbar,
+  #historyFilters {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .history-table tr {
+    break-inside: avoid;
+  }
+}
