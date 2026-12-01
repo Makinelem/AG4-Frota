@@ -123,10 +123,22 @@ if (nav) {
   }
 
   function vehicleText(record) {
-    return valueFrom(record, [
-      "vehiclePlate", "plate", "placa", "vehicle", "vehicleName"
-    ]) || "Veículo não informado";
+  const vehicles = readArray(["frotaAG4Vehicles"]);
+  const plate = valueFrom(record, ["vehiclePlate", "plate", "placa"]);
+  const vehicleId = valueFrom(record, ["vehicleId"]);
+
+  const vehicle = plate
+    ? vehicles.find(item =>
+        (item.plate || item.placa) === plate
+      )
+    : vehicles[Number(vehicleId)];
+
+  if (vehicle) {
+    return valueFrom(vehicle, ["name", "nome", "model", "modelo", "plate", "placa"]);
   }
+
+  return plate || "Veículo não informado";
+}
 
   function relatedName(storageKey, id, fields, fallback) {
   const items = readArray([storageKey]);
@@ -235,37 +247,29 @@ function fuelingDriverText(record) {
     `Total: ${formatMoney(expenseTotal)}`;
 
   renderRecords("fuelingList", "fuelingEmpty", fuelings, record => {
-  const liters = Number(record.liters);
   const odometer = Number(record.odometer);
-  const consumption = Number(record.consumption);
-  const amount = amountFrom(record, ["value", "cost", "amount", "valor", "total"]);
 
   return `
     <strong>${escapeHTML(fuelingVehicleText(record))}</strong>
     <span>${escapeHTML(formatDate(getDate(record)))}</span>
-    <span>Motorista: ${escapeHTML(fuelingDriverText(record))}</span>
-    <span>Combustível: ${escapeHTML(valueFrom(record, ["fuel", "fuelType", "combustivel", "tipoCombustivel"]) || "Não informado")}</span>
-    <span>Litros: ${Number.isFinite(liters) ? `${liters.toLocaleString("pt-BR")} L` : "Não informado"}</span>
-    <span>Quilometragem: ${Number.isFinite(odometer) ? `${odometer.toLocaleString("pt-BR")} km` : "Não informada"}</span>
-    <span>Consumo: ${Number.isFinite(consumption) ? `${consumption.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km/L` : "Não informado"}</span>
-    <span>Valor: ${formatMoney(amount)}</span>
+    <span>Quilometragem: ${
+      Number.isFinite(odometer)
+        ? `${odometer.toLocaleString("pt-BR")} km`
+        : "Não informada"
+    }</span>
   `;
 });
 
+  
   renderRecords("revisionList", "revisionEmpty", revisions, record => `
-    <strong>${escapeHTML(vehicleText(record))}</strong>
-    <span>${escapeHTML(formatDate(getDate(record)))}</span>
-    <span>${escapeHTML(valueFrom(record, ["description", "service", "tipo", "type"]) || "Revisão")}</span>
-    <span>${escapeHTML(valueFrom(record, ["status", "situacao"]) || "")}</span>
-  `);
+  <strong>${escapeHTML(vehicleText(record))}</strong>
+  <span>${escapeHTML(formatDate(getDate(record)))}</span>
+`);
 
   renderRecords("maintenanceList", "maintenanceEmpty", maintenances, record => `
-    <strong>${escapeHTML(vehicleText(record))}</strong>
-    <span>${escapeHTML(formatDate(getDate(record)))}</span>
-    <span>${escapeHTML(valueFrom(record, ["service", "description", "servico"]) || "Manutenção")}</span>
-    <span>Custo: ${formatMoney(amountFrom(record, ["cost", "amount", "valor", "total"]))}</span>
-  `);
-
+  <strong>${escapeHTML(vehicleText(record))}</strong>
+  <span>${escapeHTML(formatDate(getDate(record)))}</span>
+`);
   renderRecords("expenseList", "expenseEmpty", expenses, record => `
     <strong>${escapeHTML(valueFrom(record, ["description", "descricao", "name"]) || "Despesa")}</strong>
     <span>${escapeHTML(formatDate(getDate(record)))}</span>
