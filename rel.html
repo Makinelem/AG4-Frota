@@ -29,21 +29,38 @@
     </div>
 
     <p id="reportMessage" class="report-message" role="status"></p>
+    <section id="historyView" class="report-section" hidden>
+  <button id="backToReports" class="secondary-button" type="button">← Voltar</button>
+  <h2 id="historyTitle"></h2>
+
+  <label for="historyVehicle">Filtrar por veículo</label>
+  <select id="historyVehicle">
+    <option value="">Todos os veículos</option>
+  </select>
+
+  <label for="historyMonth">Filtrar por mês</label>
+  <input id="historyMonth" type="month">
+
+  <div id="historyList" class="report-list"></div>
+  <p id="historyEmpty" class="empty-message" hidden>Nenhum registro encontrado.</p>
+</section>
+
+<div id="reportHome">
 
     <section class="report-grid" aria-label="Resumo geral">
-      <article class="report-card">
+      <article class="report-card" data-history="fuelings" tabindex="0" role="button" aria-label="Abrir histórico de abastecimentos">
         <span class="report-label">Abastecimentos</span>
         <strong id="fuelingCount">0</strong>
         <span id="fuelingTotal" class="report-detail">Total: R$ 0,00</span>
       </article>
 
-      <article class="report-card">
+      <article class="report-card" data-history="revisions" tabindex="0" role="button" aria-label="Abrir histórico de revisões">
         <span class="report-label">Revisões</span>
         <strong id="revisionCount">0</strong>
         <span id="revisionLatest" class="report-detail">Nenhuma revisão registrada</span>
       </article>
 
-      <article class="report-card">
+      <article class="report-card" data-history="maintenances" tabindex="0" role="button" aria-label="Abrir histórico de manutenções">
         <span class="report-label">Manutenções</span>
         <strong id="maintenanceCount">0</strong>
         <span id="maintenanceTotal" class="report-detail">Custo: R$ 0,00</span>
@@ -79,6 +96,7 @@
       <div id="expenseList" class="report-list"></div>
       <p id="expenseEmpty" class="empty-message" hidden>Nenhuma despesa registrada.</p>
     </section>
+  </div>
   </main>
 
   <nav class="bottom-nav" id="bottomNav" aria-label="Navegação principal"></nav>
