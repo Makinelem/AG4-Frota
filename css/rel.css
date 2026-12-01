@@ -154,6 +154,10 @@
   background: #f1f4f7;
 }
 
+.history-print-logo {
+  display: none;
+}
+
 @media print {
   .topbar,
   .bottom-nav,
@@ -168,18 +172,6 @@
     background: #fff;
   }
 
-  .history-table tr {
-    break-inside: avoid;
-  }
-}
-
-
-/* Logo e compactação somente na impressão/PDF */
-.history-print-logo {
-  display: none;
-}
-
-@media print {
   #historyView {
     position: relative;
   }
@@ -194,9 +186,12 @@
     object-fit: contain;
   }
 
-  /* Mantém o título na mesma posição e com o mesmo tamanho */
   #historyTitle {
     font-size: inherit;
+  }
+
+  .history-table tr {
+    break-inside: avoid;
   }
 
   .history-table th,
