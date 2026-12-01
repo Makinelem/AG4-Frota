@@ -130,6 +130,9 @@ if (nav) {
               ${Number(record.odometer || 0).toLocaleString("pt-BR")} km
             </span>
             <span class="record-meta">${escapeHTML(record.service)}</span>
+            ${record.workshop
+              ? `<span class="record-meta">Oficina ou mecânico: ${escapeHTML(record.workshop)}</span>`
+              : ""}
             <span class="record-meta maintenance-cost">
               Custo: R$ ${cost.toLocaleString("pt-BR", {
                 minimumFractionDigits: 2,
@@ -171,6 +174,7 @@ if (nav) {
     const date = document.querySelector("#date").value;
     const odometer = Number(document.querySelector("#odometer").value);
     const service = document.querySelector("#service").value.trim();
+    const workshop = document.querySelector("#workshop").value.trim();
     const cost = Number(document.querySelector("#cost").value);
     const status = document.querySelector("#status").value;
 
@@ -196,6 +200,7 @@ if (nav) {
       date,
       odometer,
       service,
+      workshop,
       cost,
       status
     });
