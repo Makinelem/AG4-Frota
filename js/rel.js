@@ -349,17 +349,27 @@ function fuelingDriverText(record) {
 
     const filtered = selectedHistory.records
       .filter(record => {
-        const vehicleId = String(record.vehicleId ?? "");
-        const plate = String(record.vehiclePlate ?? record.plate ?? "");
-        const selectedVehicle = vehicleFilter === "" ||
-          vehicleId === vehicleFilter ||
-          plate === (readArray(["frotaAG4Vehicles"])[Number(vehicleFilter)]?.plate || "");
-
-        const date = String(getDate(record));
-        const selectedMonth = monthFilter === "" || date.startsWith(monthFilter);
-
-        return selectedVehicle && selectedMonth;
-      })
+          if (vehicleFilter !== "") {
+            const vehicles = readArray(["frotaAG4Vehicles"]);
+            const selected = vehicles[Number(vehicleFilter)];
+            if (!selected) return false;
+        
+            const recordVehicleId = record.vehicleId;
+            const recordPlate = String(
+              record.vehiclePlate ?? record.plate ?? record.placa ?? ""
+            );
+            const selectedPlate = String(selected.plate ?? selected.placa ?? "");
+        
+            const matchesVehicle =
+              String(recordVehicleId ?? "") === vehicleFilter ||
+              (selectedPlate && recordPlate === selectedPlate);
+        
+            if (!matchesVehicle) return false;
+          }
+        
+          const date = String(getDate(record));
+          return monthFilter === "" || date.startsWith(monthFilter);
+        })
       .sort((a, b) => String(getDate(b)).localeCompare(String(getDate(a))));
 
     historyList.innerHTML = filtered.map(record =>
