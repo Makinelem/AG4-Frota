@@ -153,7 +153,7 @@ function fuelingVehicleText(record) {
   return relatedName(
     "frotaAG4Vehicles",
     record.vehicleId,
-    ["plate", "placa", "name", "nome", "model", "modelo"],
+    ["name", "nome", "model", "modelo", "plate", "placa"],
     vehicleText(record)
   );
 }
@@ -277,6 +277,116 @@ function fuelingDriverText(record) {
     <span>Valor: ${formatMoney(amountFrom(record, ["amount", "cost", "valor", "total"]))}</span>
   `);
 
+  const reportHome = document.querySelector("#reportHome");
+  const historyView = document.querySelector("#historyView");
+  const historyTitle = document.querySelector("#historyTitle");
+  const historyList = document.querySelector("#historyList");
+  const historyEmpty = document.querySelector("#historyEmpty");
+  const historyVehicle = document.querySelector("#historyVehicle");
+  const historyMonth = document.querySelector("#historyMonth");
+
+  const historyTypes = {
+    fuelings: {
+      title: "Histórico de abastecimentos",
+      records: fuelings,
+      vehicle: record => String(record.vehicleId ?? record.vehiclePlate ?? record.plate ?? ""),
+      content: record => `
+        <strong>${escapeHTML(fuelingVehicleText(record))}</strong>
+        <span>${escapeHTML(formatDate(getDate(record)))}</span>
+        <span>Quilometragem: ${Number(record.odometer || 0).toLocaleString("pt-BR")} km</span>
+      `
+    },
+    revisions: {
+      title: "Histórico de revisões",
+      records: revisions,
+      vehicle: record => String(record.vehiclePlate ?? record.vehicleId ?? record.plate ?? ""),
+      content: record => `
+        <strong>${escapeHTML(vehicleText(record))}</strong>
+        <span>${escapeHTML(formatDate(getDate(record)))}</span>
+      `
+    },
+    maintenances: {
+      title: "Histórico de manutenções",
+      records: maintenances,
+      vehicle: record => String(record.vehicleId ?? record.vehiclePlate ?? record.plate ?? ""),
+      content: record => `
+        <strong>${escapeHTML(vehicleText(record))}</strong>
+        <span>${escapeHTML(formatDate(getDate(record)))}</span>
+      `
+    }
+  };
+
+  let selectedHistory = null;
+
+  function openHistory(type) {
+    selectedHistory = historyTypes[type];
+    if (!selectedHistory) return;
+
+    historyTitle.textContent = selectedHistory.title;
+    historyVehicle.innerHTML = '<option value="">Todos os veículos</option>';
+
+    const vehicles = readArray(["frotaAG4Vehicles"]);
+    vehicles.forEach((vehicle, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = valueFrom(vehicle, ["name", "nome", "model", "modelo", "plate", "placa"]) || `Veículo ${index + 1}`;
+      historyVehicle.appendChild(option);
+    });
+
+    historyVehicle.value = "";
+    historyMonth.value = "";
+    reportHome.hidden = true;
+    historyView.hidden = false;
+    renderHistory();
+    historyView.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderHistory() {
+    if (!selectedHistory) return;
+
+    const vehicleFilter = historyVehicle.value;
+    const monthFilter = historyMonth.value;
+
+    const filtered = selectedHistory.records
+      .filter(record => {
+        const vehicleId = String(record.vehicleId ?? "");
+        const plate = String(record.vehiclePlate ?? record.plate ?? "");
+        const selectedVehicle = vehicleFilter === "" ||
+          vehicleId === vehicleFilter ||
+          plate === (readArray(["frotaAG4Vehicles"])[Number(vehicleFilter)]?.plate || "");
+
+        const date = String(getDate(record));
+        const selectedMonth = monthFilter === "" || date.startsWith(monthFilter);
+
+        return selectedVehicle && selectedMonth;
+      })
+      .sort((a, b) => String(getDate(b)).localeCompare(String(getDate(a))));
+
+    historyList.innerHTML = filtered.map(record =>
+      `<article class="report-item">${selectedHistory.content(record)}</article>`
+    ).join("");
+
+    historyEmpty.hidden = filtered.length > 0;
+  }
+
+  document.querySelectorAll("[data-history]").forEach(card => {
+    card.addEventListener("click", () => openHistory(card.dataset.history));
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openHistory(card.dataset.history);
+      }
+    });
+  });
+
+  historyVehicle.addEventListener("change", renderHistory);
+  historyMonth.addEventListener("change", renderHistory);
+
+  document.querySelector("#backToReports").addEventListener("click", () => {
+    historyView.hidden = true;
+    reportHome.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   logoutButton?.addEventListener("click", () => {
     localStorage.removeItem("frotaAG4Session");
     window.location.href = "index.html";
