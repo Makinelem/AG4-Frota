@@ -392,6 +392,9 @@ function fuelingDriverText(record) {
   historyVehicle.addEventListener("change", renderHistory);
   historyMonth.addEventListener("change", renderHistory);
 
+  document.querySelector("#exportHistoryPdf")
+  .addEventListener("click", () => window.print());
+
   document.querySelector("#backToReports").addEventListener("click", () => {
     historyView.hidden = true;
     reportHome.hidden = false;
