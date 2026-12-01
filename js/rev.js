@@ -176,6 +176,9 @@ if (nav) {
               ${Number(revision.odometer || 0).toLocaleString("pt-BR")} km na revisão
             </span>
             <span class="record-meta">${escapeHTML(revision.service)}</span>
+            ${revision.workshop
+              ? `<span class="record-meta">Oficina ou mecânico: ${escapeHTML(revision.workshop)}</span>`
+              : ""}
             ${revision.itemsApplied
               ? `<span class="record-meta">Itens aplicados: ${escapeHTML(revision.itemsApplied)}</span>`
               : ""}
@@ -213,6 +216,7 @@ if (nav) {
     const odometer = Number(document.querySelector("#odometer").value);
     const service = document.querySelector("#service").value.trim();
     const itemsApplied = document.querySelector("#itemsApplied").value.trim();
+    const workshop = document.querySelector("#workshop").value.trim();
 
     if (!vehiclePlate || !date || !service || !Number.isFinite(odometer) || odometer < 0) {
       formError.textContent = "Confira os dados informados.";
@@ -220,7 +224,14 @@ if (nav) {
     }
 
     const revisions = getList(revisionKey);
-    revisions.push({ vehiclePlate, date, odometer, service, itemsApplied });
+    revisions.push({
+  vehiclePlate,
+  date,
+  odometer,
+  service,
+  itemsApplied,
+  workshop
+});
 
     localStorage.setItem(revisionKey, JSON.stringify(revisions));
     renderRevisions();
