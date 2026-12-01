@@ -30,21 +30,37 @@
 
     <p id="reportMessage" class="report-message" role="status"></p>
     <section id="historyView" class="report-section" hidden>
-  <button id="backToReports" class="secondary-button" type="button">← Voltar</button>
-  <h2 id="historyTitle"></h2>
+  <div class="history-toolbar">
+    <button id="backToReports" class="secondary-button" type="button">← Voltar</button>
+    <h2 id="historyTitle"></h2>
 
-  <label for="historyVehicle">Filtrar por veículo</label>
-  <select id="historyVehicle">
-    <option value="">Todos os veículos</option>
-  </select>
+    <button id="toggleFilters" class="filter-button" type="button"
+            aria-expanded="false" aria-controls="historyFilters">
+      <img src="img/filt.svg" alt="">
+      <span>Filtros</span>
+    </button>
 
-  <label for="historyMonth">Filtrar por mês</label>
-  <input id="historyMonth" type="month">
+    <button id="exportHistoryPdf" class="secondary-button" type="button">
+      Gerar PDF
+    </button>
+  </div>
 
-  <div id="historyList" class="report-list"></div>
+  <div id="historyFilters" class="history-filters" hidden>
+    <label for="historyVehicle">Veículos — selecione um ou mais</label>
+    <select id="historyVehicle" multiple size="5"></select>
+
+    <label for="historyMonth">Meses — selecione um ou mais</label>
+    <select id="historyMonth" multiple size="5"></select>
+
+    <button id="clearHistoryFilters" class="secondary-button" type="button">
+      Limpar filtros
+    </button>
+  </div>
+
+  <div id="historyList"></div>
   <p id="historyEmpty" class="empty-message" hidden>Nenhum registro encontrado.</p>
 </section>
-
+  
 <div id="reportHome">
 
     <section class="report-grid" aria-label="Resumo geral">
