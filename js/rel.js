@@ -284,57 +284,110 @@ function fuelingDriverText(record) {
   const historyEmpty = document.querySelector("#historyEmpty");
   const historyVehicle = document.querySelector("#historyVehicle");
   const historyMonth = document.querySelector("#historyMonth");
+  const historyFilters = document.querySelector("#historyFilters");
+  const toggleFilters = document.querySelector("#toggleFilters");
+  const vehicles = readArray(["frotaAG4Vehicles"]);
+
+  function getVehicleIndex(record) {
+    const id = record.vehicleId;
+    if (id !== undefined && id !== null && id !== "") {
+      const index = Number(id);
+      if (Number.isInteger(index) && vehicles[index]) return index;
+    }
+
+    const plate = String(
+      record.vehiclePlate ?? record.plate ?? record.placa ?? ""
+    ).trim().toLowerCase();
+
+    return plate
+      ? vehicles.findIndex(vehicle =>
+          String(vehicle.plate ?? vehicle.placa ?? "").trim().toLowerCase() === plate
+        )
+      : -1;
+  }
+
+  function getVehicleLabel(index) {
+    const vehicle = vehicles[index];
+    if (!vehicle) return "Veículo não identificado";
+
+    const name = valueFrom(vehicle, ["name", "nome", "model", "modelo"]);
+    const plate = valueFrom(vehicle, ["plate", "placa"]);
+    return [name, plate].filter(Boolean).join(" — ") || `Veículo ${index + 1}`;
+  }
 
   const historyTypes = {
     fuelings: {
       title: "Histórico de abastecimentos",
       records: fuelings,
-      vehicle: record => String(record.vehicleId ?? record.vehiclePlate ?? record.plate ?? ""),
-      content: record => `
-        <strong>${escapeHTML(fuelingVehicleText(record))}</strong>
-        <span>${escapeHTML(formatDate(getDate(record)))}</span>
-        <span>Quilometragem: ${Number(record.odometer || 0).toLocaleString("pt-BR")} km</span>
-      `
+      columns: ["Data", "Veículo", "Litros", "Valor", "Km", "Consumo"],
+      cells: record => [
+        formatDate(getDate(record)),
+        fuelingVehicleText(record),
+        `${Number(record.liters || 0).toLocaleString("pt-BR")} L`,
+        formatMoney(amountFrom(record, ["value", "cost", "amount", "valor", "total"])),
+        `${Number(record.odometer || 0).toLocaleString("pt-BR")} km`,
+        record.consumption == null
+          ? "—"
+          : `${Number(record.consumption).toLocaleString("pt-BR", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2
+            })} km/L`
+      ]
     },
     revisions: {
       title: "Histórico de revisões",
       records: revisions,
-      vehicle: record => String(record.vehiclePlate ?? record.vehicleId ?? record.plate ?? ""),
-      content: record => `
-        <strong>${escapeHTML(vehicleText(record))}</strong>
-        <span>${escapeHTML(formatDate(getDate(record)))}</span>
-      `
+      columns: ["Data", "Veículo", "Observação", "Aplicados", "Próxima"],
+      cells: record => [
+        formatDate(getDate(record)),
+        vehicleText(record),
+        valueFrom(record, ["observation", "observations", "observacao", "observacoes", "description"]) || "—",
+        valueFrom(record, ["itemsApplied", "applied", "aplicados", "items", "itens"]) || "—",
+        valueFrom(record, ["next", "nextRevision", "proxima", "proximaRevisao"]) || "—"
+      ]
     },
     maintenances: {
       title: "Histórico de manutenções",
       records: maintenances,
-      vehicle: record => String(record.vehicleId ?? record.vehiclePlate ?? record.plate ?? ""),
-      content: record => `
-        <strong>${escapeHTML(vehicleText(record))}</strong>
-        <span>${escapeHTML(formatDate(getDate(record)))}</span>
-      `
+      columns: ["Data", "Veículo", "Observações", "Aplicados", "Custo"],
+      cells: record => [
+        formatDate(getDate(record)),
+        vehicleText(record),
+        valueFrom(record, ["observations", "observation", "observacoes", "observacao", "description"]) || "—",
+        valueFrom(record, ["itemsApplied", "applied", "aplicados", "items", "itens"]) || "—",
+        formatMoney(amountFrom(record, ["cost", "amount", "valor", "total"]))
+      ]
     }
   };
 
   let selectedHistory = null;
+
+  function selectedOptions(select) {
+    return Array.from(select.selectedOptions, option => option.value);
+  }
 
   function openHistory(type) {
     selectedHistory = historyTypes[type];
     if (!selectedHistory) return;
 
     historyTitle.textContent = selectedHistory.title;
-    historyVehicle.innerHTML = '<option value="">Todos os veículos</option>';
+    historyVehicle.innerHTML = vehicles.map((vehicle, index) =>
+      `<option value="${index}">${escapeHTML(getVehicleLabel(index))}</option>`
+    ).join("");
 
-    const vehicles = readArray(["frotaAG4Vehicles"]);
-    vehicles.forEach((vehicle, index) => {
-      const option = document.createElement("option");
-      option.value = String(index);
-      option.textContent = valueFrom(vehicle, ["name", "nome", "model", "modelo", "plate", "placa"]) || `Veículo ${index + 1}`;
-      historyVehicle.appendChild(option);
-    });
+    const months = [...new Set(
+      selectedHistory.records
+        .map(record => String(getDate(record)).slice(0, 7))
+        .filter(month => /^\d{4}-\d{2}$/.test(month))
+    )].sort().reverse();
 
-    historyVehicle.value = "";
-    historyMonth.value = "";
+    historyMonth.innerHTML = months.map(month => {
+      const [year, number] = month.split("-");
+      return `<option value="${month}">${number}/${year}</option>`;
+    }).join("");
+
+    historyFilters.hidden = true;
+    toggleFilters.setAttribute("aria-expanded", "false");
     reportHome.hidden = true;
     historyView.hidden = false;
     renderHistory();
@@ -344,37 +397,51 @@ function fuelingDriverText(record) {
   function renderHistory() {
     if (!selectedHistory) return;
 
-    const vehicleFilter = historyVehicle.value;
-    const monthFilter = historyMonth.value;
+    const chosenVehicles = selectedOptions(historyVehicle);
+    const chosenMonths = selectedOptions(historyMonth);
 
-    const filtered = selectedHistory.records
-      .filter(record => {
-          if (vehicleFilter !== "") {
-            const vehicles = readArray(["frotaAG4Vehicles"]);
-            const selected = vehicles[Number(vehicleFilter)];
-            if (!selected) return false;
-        
-            const recordVehicleId = record.vehicleId;
-            const recordPlate = String(
-              record.vehiclePlate ?? record.plate ?? record.placa ?? ""
-            );
-            const selectedPlate = String(selected.plate ?? selected.placa ?? "");
-        
-            const matchesVehicle =
-              String(recordVehicleId ?? "") === vehicleFilter ||
-              (selectedPlate && recordPlate === selectedPlate);
-        
-            if (!matchesVehicle) return false;
-          }
-        
-          const date = String(getDate(record));
-          return monthFilter === "" || date.startsWith(monthFilter);
-        })
-      .sort((a, b) => String(getDate(b)).localeCompare(String(getDate(a))));
+    const filtered = selectedHistory.records.filter(record => {
+      const vehicleIndex = getVehicleIndex(record);
+      const month = String(getDate(record)).slice(0, 7);
 
-    historyList.innerHTML = filtered.map(record =>
-      `<article class="report-item">${selectedHistory.content(record)}</article>`
-    ).join("");
+      return (chosenVehicles.length === 0 ||
+              chosenVehicles.includes(String(vehicleIndex))) &&
+             (chosenMonths.length === 0 || chosenMonths.includes(month));
+    });
+
+    const groups = new Map();
+    filtered.forEach(record => {
+      const index = getVehicleIndex(record);
+      const key = index < 0 ? "unknown" : String(index);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(record);
+    });
+
+    historyList.innerHTML = [...groups.entries()].map(([key, records]) => {
+      const label = key === "unknown"
+        ? "Veículo não identificado"
+        : getVehicleLabel(Number(key));
+
+      const rows = records
+        .sort((a, b) => String(getDate(b)).localeCompare(String(getDate(a))))
+        .map(record => `
+          <tr>${selectedHistory.cells(record)
+            .map(cell => `<td>${escapeHTML(cell)}</td>`).join("")}</tr>
+        `).join("");
+
+      return `
+        <section class="history-vehicle-group">
+          <h3>${escapeHTML(label)}</h3>
+          <div class="history-table-wrap">
+            <table class="history-table">
+              <thead><tr>${selectedHistory.columns
+                .map(column => `<th>${escapeHTML(column)}</th>`).join("")}</tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }).join("");
 
     historyEmpty.hidden = filtered.length > 0;
   }
@@ -389,11 +456,23 @@ function fuelingDriverText(record) {
     });
   });
 
+  toggleFilters.addEventListener("click", () => {
+    historyFilters.hidden = !historyFilters.hidden;
+    toggleFilters.setAttribute("aria-expanded", String(!historyFilters.hidden));
+  });
+
   historyVehicle.addEventListener("change", renderHistory);
   historyMonth.addEventListener("change", renderHistory);
 
-  document.querySelector("#exportHistoryPdf")
-  .addEventListener("click", () => window.print());
+  document.querySelector("#clearHistoryFilters").addEventListener("click", () => {
+    Array.from(historyVehicle.options).forEach(option => option.selected = false);
+    Array.from(historyMonth.options).forEach(option => option.selected = false);
+    renderHistory();
+  });
+
+  document.querySelector("#exportHistoryPdf").addEventListener("click", () => {
+    window.print();
+  });
 
   document.querySelector("#backToReports").addEventListener("click", () => {
     historyView.hidden = true;
