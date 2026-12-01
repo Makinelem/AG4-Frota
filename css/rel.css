@@ -172,3 +172,37 @@
     break-inside: avoid;
   }
 }
+
+
+/* Logo e compactação somente na impressão/PDF */
+.history-print-logo {
+  display: none;
+}
+
+@media print {
+  #historyView {
+    position: relative;
+  }
+
+  .history-print-logo {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 1.4cm;
+    width: auto;
+    object-fit: contain;
+  }
+
+  /* Mantém o título na mesma posição e com o mesmo tamanho */
+  #historyTitle {
+    font-size: inherit;
+  }
+
+  .history-table th,
+  .history-table td {
+    padding: 5px;
+    line-height: 1.2;
+    font-size: 80%;
+  }
+}
