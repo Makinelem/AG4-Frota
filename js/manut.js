@@ -111,42 +111,55 @@ if (nav) {
     const vehicles = getList(vehicleKey);
     const records = getList(maintenanceKey)
       .sort((a, b) => new Date(b.date) - new Date(a.date));
-
-    list.innerHTML = records.map(record => {
-      const vehicle = vehicles[Number(record.vehicleId)];
-      const name = vehicle
-        ? getVehicleName(vehicle)
-        : "Veículo não encontrado";
-      const status = record.status || "Concluída";
-      const isPending = status === "Pendente";
-      const cost = Number(record.cost) || 0;
-
-      return `
-        <article class="vehicle-item">
-          <span>
-            <span class="vehicle-name">${escapeHTML(name)}</span>
-            <span class="record-meta">
-              ${escapeHTML(formatDate(record.date))} ·
-              ${Number(record.odometer || 0).toLocaleString("pt-BR")} km
-            </span>
-            <span class="record-meta">${escapeHTML(record.service)}</span>
-            ${record.workshop
-              ? `<span class="record-meta">Oficina ou mecânico: ${escapeHTML(record.workshop)}</span>`
-              : ""}
-            <span class="record-meta maintenance-cost">
-              Custo: R$ ${cost.toLocaleString("pt-BR", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-              })}
-            </span>
-            <span class="maintenance-status ${isPending ? "status-pending" : "status-done"}">
-              ${escapeHTML(status)}
-            </span>
-          </span>
-        </article>
-      `;
-    }).join("");
-
+  
+    list.innerHTML = `
+      <div class="data-table-wrapper">
+        <table class="data-table maintenance-table">
+          <thead>
+            <tr>
+              <th>Veículo</th>
+              <th>Data</th>
+              <th>Quilometragem</th>
+              <th>Serviço</th>
+              <th>Oficina ou mecânico</th>
+              <th>Custo</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${records.map(record => {
+              const vehicle = vehicles[Number(record.vehicleId)];
+              const name = vehicle
+                ? getVehicleName(vehicle)
+                : "Veículo não encontrado";
+              const status = record.status || "Concluída";
+              const isPending = status === "Pendente";
+              const cost = Number(record.cost) || 0;
+  
+              return `
+                <tr>
+                  <td>${escapeHTML(name)}</td>
+                  <td>${escapeHTML(formatDate(record.date))}</td>
+                  <td>${Number(record.odometer || 0).toLocaleString("pt-BR")} km</td>
+                  <td class="cell-wrap">${escapeHTML(record.service)}</td>
+                  <td class="cell-wrap">${escapeHTML(record.workshop || "—")}</td>
+                  <td>R$ ${cost.toLocaleString("pt-BR", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                  })}</td>
+                  <td>
+                    <span class="maintenance-status ${
+                      isPending ? "status-pending" : "status-done"
+                    }">${escapeHTML(status)}</span>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  
     emptyMessage.hidden = records.length > 0;
   }
 
