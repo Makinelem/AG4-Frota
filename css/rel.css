@@ -196,7 +196,7 @@
 
   .history-table th,
   .history-table td {
-    padding: 5px;
+    padding: 4px 5px;
     line-height: 1.2;
     font-size: 80%;
   }
