@@ -158,11 +158,21 @@
   display: none;
 }
 
+.history-print-logo {
+  display: none;
+}
+
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
   .topbar,
   .bottom-nav,
   .page-heading,
   #reportMessage,
+  #reportHome,
   .history-toolbar,
   #historyFilters {
     display: none !important;
@@ -173,7 +183,11 @@
   }
 
   #historyView {
+    display: block !important;
     position: relative;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
   }
 
   .history-print-logo {
@@ -190,14 +204,25 @@
     font-size: inherit;
   }
 
-  .history-table tr {
-    break-inside: avoid;
+  .history-table {
+    page-break-inside: auto;
+    break-inside: auto;
   }
 
   .history-table th,
   .history-table td {
-    padding: 3.4px;
+    padding: 1px 5px !important;
     line-height: 1.2;
     font-size: 80%;
+  }
+
+  .history-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .history-vehicle-group {
+    break-inside: auto;
+    page-break-inside: auto;
   }
 }
