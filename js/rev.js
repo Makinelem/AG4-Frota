@@ -23,16 +23,16 @@ if (!session) {
   const stockItemInput = document.querySelector("#stockItemInput");
   const stockItemsList = document.querySelector("#stockItemsList");
   const selectedStockItems = document.querySelector("#selectedStockItems");
-  
+  const addStockItemButton = document.querySelector("#addStockItemButton");
+
+  const revisionKey = "frotaAG4Revisions";
+  const vehicleKey = "frotaAG4Vehicles";
+  const fuelingKey = "frotaAG4Fuelings";
+  const stockKey = "frotaAG4Stock";
+
   let appliedItems = [];
 
-function updateNextRevision() {
-  const current = Number(odometerInput.value);
-  nextRevisionInput.value =
-    Number.isFinite(current) && current >= 0 ? current + 6000 : "";
-}
-
-odometerInput.addEventListener("input", updateNextRevision);
+  if (userInfo) userInfo.textContent = session.name || "";
 
   const tabs = [
     { label: "Início", href: "app.html", icon: "img/ini.svg", roles: ["usuario", "gerente", "administrador"] },
@@ -46,6 +46,7 @@ odometerInput.addEventListener("input", updateNextRevision);
     { label: "Relatórios", href: "rel.html", icon: "img/rel.svg", roles: ["gerente", "administrador"] },
     { label: "Usuários", href: "user.html", icon: "img/use.svg", roles: ["administrador"] }
   ];
+
   const currentPage = location.pathname.split("/").pop() || "rev.html";
 
   if (nav) {
@@ -62,13 +63,13 @@ odometerInput.addEventListener("input", updateNextRevision);
 
   const navScrollKey = "frotaAG4NavScroll";
 
-if (nav) {
-  nav.scrollLeft = Number(sessionStorage.getItem(navScrollKey)) || 0;
+  if (nav) {
+    nav.scrollLeft = Number(sessionStorage.getItem(navScrollKey)) || 0;
 
-  nav.addEventListener("scroll", () => {
-    sessionStorage.setItem(navScrollKey, nav.scrollLeft);
-  });
-}
+    nav.addEventListener("scroll", () => {
+      sessionStorage.setItem(navScrollKey, nav.scrollLeft);
+    });
+  }
 
   function getList(key) {
     try {
@@ -118,6 +119,58 @@ if (nav) {
 
     openFormButton.disabled = !vehicles.some(vehicle => vehicle.plate);
   }
+
+  function updateNextRevision() {
+    const value = odometerInput.value.trim();
+
+    nextRevisionInput.value =
+      value && Number.isFinite(Number(value))
+        ? Number(value) + 6000
+        : "";
+  }
+
+  odometerInput.addEventListener("input", updateNextRevision);
+
+  function fillStockSuggestions() {
+    const stock = getList(stockKey);
+    stockItemsList.innerHTML = "";
+
+    stock
+      .filter(item => item.name && Number(item.quantity) > 0)
+      .forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.name;
+        option.label = `${item.name} — ${item.quantity} ${item.unit || ""} disponíveis`;
+        stockItemsList.appendChild(option);
+      });
+  }
+
+  function addAppliedItem() {
+    const item = stockItemInput.value.trim();
+    if (!item) return;
+
+    const alreadyAdded = appliedItems.some(
+      saved => saved.toLowerCase() === item.toLowerCase()
+    );
+
+    if (!alreadyAdded) {
+      appliedItems.push(item);
+    }
+
+    selectedStockItems.textContent =
+      `Itens adicionados: ${appliedItems.join(", ")}`;
+
+    stockItemInput.value = "";
+  }
+
+  addStockItemButton.addEventListener("click", addAppliedItem);
+
+  stockItemInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addAppliedItem();
+    }
+  });
 
   function currentOdometer(plate) {
     const vehicles = getList(vehicleKey);
@@ -175,6 +228,9 @@ if (nav) {
         ? vehicleLabel(vehicle)
         : `Veículo — ${revision.vehiclePlate || "não encontrado"}`;
       const alert = alertFor(revision.vehiclePlate, revision.odometer);
+      const itemsApplied = Array.isArray(revision.itemsApplied)
+        ? revision.itemsApplied.join(", ")
+        : revision.itemsApplied || "";
 
       return `
         <article class="vehicle-item">
@@ -184,12 +240,15 @@ if (nav) {
             <span class="record-meta">
               ${Number(revision.odometer || 0).toLocaleString("pt-BR")} km na revisão
             </span>
+            <span class="record-meta">
+              Próxima revisão: ${Number(revision.nextRevisionOdometer || Number(revision.odometer || 0) + 6000).toLocaleString("pt-BR")} km
+            </span>
             <span class="record-meta">${escapeHTML(revision.service)}</span>
             ${revision.workshop
               ? `<span class="record-meta">Oficina ou mecânico: ${escapeHTML(revision.workshop)}</span>`
               : ""}
-            ${revision.itemsApplied
-              ? `<span class="record-meta">Itens aplicados: ${escapeHTML(revision.itemsApplied)}</span>`
+            ${itemsApplied
+              ? `<span class="record-meta">Itens aplicados: ${escapeHTML(itemsApplied)}</span>`
               : ""}
             <span class="revision-alert ${alert.className}">${escapeHTML(alert.text)}</span>
           </span>
@@ -204,19 +263,22 @@ if (nav) {
     dialog.close();
     form.reset();
     formError.textContent = "";
+    appliedItems = [];
+    selectedStockItems.textContent = "";
   }
 
   openFormButton.addEventListener("click", () => {
-  form.reset();
-  formError.textContent = "";
+    form.reset();
+    formError.textContent = "";
+    appliedItems = [];
+    selectedStockItems.textContent = "";
 
-  appliedItems = [];
-  selectedStockItems.innerHTML = "";
-  updateNextRevision();
+    fillVehicles();
+    fillStockSuggestions();
+    updateNextRevision();
 
-  fillVehicles();
-  dialog.showModal();
-});
+    dialog.showModal();
+  });
 
   closeFormButton.addEventListener("click", closeDialog);
   cancelFormButton.addEventListener("click", closeDialog);
@@ -227,27 +289,39 @@ if (nav) {
 
     const vehiclePlate = vehicleSelect.value;
     const date = document.querySelector("#date").value;
-    const odometer = Number(document.querySelector("#odometer").value);
+    const odometer = Number(odometerInput.value);
     const service = document.querySelector("#service").value.trim();
-    const itemsApplied = document.querySelector("#itemsApplied").value.trim();
     const workshop = document.querySelector("#workshop").value.trim();
 
-    if (!vehiclePlate || !date || !service || !Number.isFinite(odometer) || odometer < 0) {
+    if (
+      !vehiclePlate ||
+      !date ||
+      !service ||
+      odometerInput.value.trim() === "" ||
+      !Number.isFinite(odometer) ||
+      odometer < 0
+    ) {
       formError.textContent = "Confira os dados informados.";
       return;
     }
 
+    // Inclui o item que ainda estiver digitado no campo.
+    addAppliedItem();
+
     const revisions = getList(revisionKey);
+
     revisions.push({
-  vehiclePlate,
-  date,
-  odometer,
-  service,
-  itemsApplied,
-  workshop
-});
+      vehiclePlate,
+      date,
+      odometer,
+      nextRevisionOdometer: odometer + 6000,
+      service,
+      itemsApplied: [...appliedItems],
+      workshop
+    });
 
     localStorage.setItem(revisionKey, JSON.stringify(revisions));
+
     renderRevisions();
     closeDialog();
 
