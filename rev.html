@@ -56,6 +56,9 @@
       <input id="date" name="date" type="date" required>
 
       <label for="odometer">Quilometragem na revisão</label>
+      <label for="nextRevisionOdometer">Próxima revisão (km)</label>
+      <input id="nextRevisionOdometer" name="nextRevisionOdometer"
+             type="number" readonly>
       <input id="odometer" name="odometer" type="number" min="0" step="1" required>
 
       <label for="service">Serviço realizado</label>
@@ -69,9 +72,11 @@
         placeholder="Nome da oficina ou do mecânico"
       >
 
-      <label for="itemsApplied">Itens do estoque aplicados (opcional)</label>
-      <textarea id="itemsApplied" name="itemsApplied" rows="2" maxlength="500"
-                placeholder="Informe os itens utilizados, se houver"></textarea>
+      <label for="stockItemInput">Itens do estoque aplicados (opcional)</label>
+      <input id="stockItemInput" type="text" list="stockItemsList"
+             placeholder="Escolha um item ou digite outro">
+      <datalist id="stockItemsList"></datalist>
+      <div id="selectedStockItems" aria-live="polite"></div>
 
       <p id="formError" class="error-message" role="alert"></p>
 
