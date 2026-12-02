@@ -37,7 +37,7 @@ select:focus {
 
 .fueling-table th,
 .fueling-table td {
-  padding: 4px;
+  padding: 3px;
   border-bottom: 1px solid #d6dce5;
   text-align: left;
   white-space: nowrap;
@@ -50,7 +50,7 @@ select:focus {
 @media (max-width: 600px) {
   .fueling-table th,
   .fueling-table td {
-    padding: 3.5px 7px;
+    padding: 3px 7px;
   }
 }
 
