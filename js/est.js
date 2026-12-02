@@ -86,40 +86,52 @@ if (nav) {
   }
 
   function renderStock() {
-    const items = getStock().sort((a, b) =>
-      a.name.localeCompare(b.name, "pt-BR")
-    );
+  const items = getStock().sort((a, b) =>
+    a.name.localeCompare(b.name, "pt-BR")
+  );
 
-    list.innerHTML = items.map(item => {
-      const quantity = Number(item.quantity) || 0;
-      const minimum = Number(item.minimum) || 0;
-      const isLow = quantity <= minimum;
-      const total = quantity * (Number(item.unitCost) || 0);
+  list.innerHTML = `
+    <div class="data-table-wrapper">
+      <table class="data-table stock-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Quantidade</th>
+            <th>Mínimo</th>
+            <th>Custo unitário</th>
+            <th>Valor total</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${items.map(item => {
+            const quantity = Number(item.quantity) || 0;
+            const minimum = Number(item.minimum) || 0;
+            const isLow = quantity <= minimum;
+            const total = quantity * (Number(item.unitCost) || 0);
 
-      return `
-        <article class="vehicle-item">
-          <span>
-            <span class="vehicle-name">${escapeHTML(item.name)}</span>
-            <span class="record-meta">
-              Quantidade: ${quantity.toLocaleString("pt-BR")} ${escapeHTML(item.unit)}
-            </span>
-            <span class="record-meta">
-              Mínimo: ${minimum.toLocaleString("pt-BR")} ${escapeHTML(item.unit)}
-            </span>
-            <span class="record-meta stock-value">
-              Custo unitário: R$ ${formatMoney(item.unitCost)} ·
-              Valor total: R$ ${formatMoney(total)}
-            </span>
-            <span class="stock-badge ${isLow ? "stock-low" : "stock-ok"}">
-              ${isLow ? "Estoque baixo" : "Disponível"}
-            </span>
-          </span>
-        </article>
-      `;
-    }).join("");
+            return `
+              <tr>
+                <td>${escapeHTML(item.name)}</td>
+                <td>${quantity.toLocaleString("pt-BR")} ${escapeHTML(item.unit)}</td>
+                <td>${minimum.toLocaleString("pt-BR")} ${escapeHTML(item.unit)}</td>
+                <td>R$ ${formatMoney(item.unitCost)}</td>
+                <td>R$ ${formatMoney(total)}</td>
+                <td>
+                  <span class="stock-badge ${isLow ? "stock-low" : "stock-ok"}">
+                    ${isLow ? "Estoque baixo" : "Disponível"}
+                  </span>
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
 
-    emptyMessage.hidden = items.length > 0;
-  }
+  emptyMessage.hidden = items.length > 0;
+}
 
   function closeDialog() {
     dialog.close();
