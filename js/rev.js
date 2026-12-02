@@ -221,41 +221,58 @@ if (!session) {
   function renderRevisions() {
     const revisions = getList(revisionKey)
       .sort((a, b) => new Date(b.date) - new Date(a.date));
-
-    list.innerHTML = revisions.map(revision => {
-      const vehicle = getVehicleByPlate(revision.vehiclePlate);
-      const vehicleName = vehicle
-        ? vehicleLabel(vehicle)
-        : `Veículo — ${revision.vehiclePlate || "não encontrado"}`;
-      const alert = alertFor(revision.vehiclePlate, revision.odometer);
-      const itemsApplied = Array.isArray(revision.itemsApplied)
-        ? revision.itemsApplied.join(", ")
-        : revision.itemsApplied || "";
-
-      return `
-        <article class="vehicle-item">
-          <span>
-            <span class="vehicle-name">${escapeHTML(vehicleName)}</span>
-            <span class="record-meta">${escapeHTML(formatDate(revision.date))}</span>
-            <span class="record-meta">
-              ${Number(revision.odometer || 0).toLocaleString("pt-BR")} km na revisão
-            </span>
-            <span class="record-meta">
-              Próxima revisão: ${Number(revision.nextRevisionOdometer || Number(revision.odometer || 0) + 6000).toLocaleString("pt-BR")} km
-            </span>
-            <span class="record-meta">${escapeHTML(revision.service)}</span>
-            ${revision.workshop
-              ? `<span class="record-meta">Oficina ou mecânico: ${escapeHTML(revision.workshop)}</span>`
-              : ""}
-            ${itemsApplied
-              ? `<span class="record-meta">Itens aplicados: ${escapeHTML(itemsApplied)}</span>`
-              : ""}
-            <span class="revision-alert ${alert.className}">${escapeHTML(alert.text)}</span>
-          </span>
-        </article>
-      `;
-    }).join("");
-
+  
+    list.innerHTML = `
+      <div class="data-table-wrapper">
+        <table class="data-table revision-table">
+          <thead>
+            <tr>
+              <th>Veículo</th>
+              <th>Data</th>
+              <th>Km na revisão</th>
+              <th>Próxima revisão</th>
+              <th>Serviço</th>
+              <th>Oficina ou mecânico</th>
+              <th>Itens aplicados</th>
+              <th>Alerta</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${revisions.map(revision => {
+              const vehicle = getVehicleByPlate(revision.vehiclePlate);
+              const vehicleName = vehicle
+                ? vehicleLabel(vehicle)
+                : `Veículo — ${revision.vehiclePlate || "não encontrado"}`;
+              const alert = alertFor(revision.vehiclePlate, revision.odometer);
+              const itemsApplied = Array.isArray(revision.itemsApplied)
+                ? revision.itemsApplied.join(", ")
+                : revision.itemsApplied || "";
+  
+              return `
+                <tr>
+                  <td>${escapeHTML(vehicleName)}</td>
+                  <td>${escapeHTML(formatDate(revision.date))}</td>
+                  <td>${Number(revision.odometer || 0).toLocaleString("pt-BR")} km</td>
+                  <td>${Number(
+                    revision.nextRevisionOdometer ||
+                    Number(revision.odometer || 0) + 6000
+                  ).toLocaleString("pt-BR")} km</td>
+                  <td class="cell-wrap">${escapeHTML(revision.service)}</td>
+                  <td class="cell-wrap">${escapeHTML(revision.workshop || "—")}</td>
+                  <td class="cell-wrap">${escapeHTML(itemsApplied || "—")}</td>
+                  <td>
+                    <span class="revision-alert ${alert.className}">
+                      ${escapeHTML(alert.text)}
+                    </span>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  
     emptyMessage.hidden = revisions.length > 0;
   }
 
