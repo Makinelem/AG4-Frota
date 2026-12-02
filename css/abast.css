@@ -37,7 +37,7 @@ select:focus {
 
 .fueling-table th,
 .fueling-table td {
-  padding: 3px;
+  padding: 4px;
   border-bottom: 1px solid #d6dce5;
   text-align: left;
   white-space: nowrap;
@@ -73,7 +73,7 @@ select:focus {
 
 .action-button img {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
   object-fit: contain;
 }
