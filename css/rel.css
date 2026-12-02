@@ -226,3 +226,41 @@
     page-break-inside: auto;
   }
 }
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .content {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #reportHome {
+    display: none !important;
+  }
+
+  #historyView {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .history-vehicle-group {
+    margin: 8px 0 !important;
+  }
+
+  .history-table-wrap {
+    overflow: visible !important;
+  }
+}
