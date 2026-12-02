@@ -18,12 +18,21 @@ if (!session) {
   const emptyMessage = document.querySelector("#emptyMessage");
   const formError = document.querySelector("#formError");
   const feedback = document.querySelector("#feedback");
+  const odometerInput = document.querySelector("#odometer");
+  const nextRevisionInput = document.querySelector("#nextRevisionOdometer");
+  const stockItemInput = document.querySelector("#stockItemInput");
+  const stockItemsList = document.querySelector("#stockItemsList");
+  const selectedStockItems = document.querySelector("#selectedStockItems");
+  
+  let appliedItems = [];
 
-  const revisionKey = "frotaAG4Revisions";
-  const vehicleKey = "frotaAG4Vehicles";
-  const fuelingKey = "frotaAG4Fuelings";
+function updateNextRevision() {
+  const current = Number(odometerInput.value);
+  nextRevisionInput.value =
+    Number.isFinite(current) && current >= 0 ? current + 6000 : "";
+}
 
-  if (userInfo) userInfo.textContent = session.name || "";
+odometerInput.addEventListener("input", updateNextRevision);
 
   const tabs = [
     { label: "Início", href: "app.html", icon: "img/ini.svg", roles: ["usuario", "gerente", "administrador"] },
@@ -198,11 +207,16 @@ if (nav) {
   }
 
   openFormButton.addEventListener("click", () => {
-    form.reset();
-    formError.textContent = "";
-    fillVehicles();
-    dialog.showModal();
-  });
+  form.reset();
+  formError.textContent = "";
+
+  appliedItems = [];
+  selectedStockItems.innerHTML = "";
+  updateNextRevision();
+
+  fillVehicles();
+  dialog.showModal();
+});
 
   closeFormButton.addEventListener("click", closeDialog);
   cancelFormButton.addEventListener("click", closeDialog);
