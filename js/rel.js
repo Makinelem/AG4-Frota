@@ -317,33 +317,8 @@ function fuelingDriverText(record) {
 
   const stockItems = readArray(["frotaAG4Stock"]);
 
-  function appliedItems(record) {
-    const items = valueFrom(record, [
-      "itemsApplied", "applied", "aplicados", "items", "itens"
-    ]);
-
-    if (Array.isArray(items)) {
-      return items.map(item =>
-        typeof item === "string"
-          ? item
-          : `${valueFrom(item, ["name", "nome", "item"]) || "Item"}${
-              valueFrom(item, ["quantity", "quantityUsed", "quantidade", "qtd"])
-                ? ` (${valueFrom(item, ["quantity", "quantityUsed", "quantidade", "qtd"])})`
-                : ""
-            }`
-      ).join(", ");
-    }
-
-    return items || "—";
-  }
-
-  function locationText(record) {
-    return valueFrom(record, [
-      "location", "local", "workshop", "mechanic", "oficina", "mecanico"
-    ]) || "—";
-  }
-
-  const stockItems = readArray(["frotaAG4Stock"]);
+  const stockCount = document.querySelector("#stockCount");
+  if (stockCount) stockCount.textContent = stockItems.length;
 
   function appliedItems(record) {
     const items = valueFrom(record, [
@@ -371,7 +346,7 @@ function fuelingDriverText(record) {
     ]) || "—";
   }
 
-  const historyTypes = {
+    const historyTypes = {
     fuelings: {
       title: "Histórico de abastecimentos",
       records: fuelings,
@@ -453,6 +428,9 @@ function fuelingDriverText(record) {
 
   function openHistory(type) {
     selectedHistory = historyTypes[type];
+    const isStock = type === "stock";
+    historyFilters.hidden = isStock;
+    toggleFilters.hidden = isStock;
     if (!selectedHistory) return;
 
     historyTitle.textContent = selectedHistory.title;
@@ -471,7 +449,7 @@ function fuelingDriverText(record) {
       return `<option value="${month}">${number}/${year}</option>`;
     }).join("");
 
-    historyFilters.hidden = true;
+    historyFilters.hidden = isStock;
     toggleFilters.setAttribute("aria-expanded", "false");
     reportHome.hidden = true;
     historyView.hidden = false;
