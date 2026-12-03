@@ -350,6 +350,11 @@ function fuelingDriverText(record) {
     fuelings: {
       title: "Histórico de abastecimentos",
       records: fuelings,
+      storageKeys: [
+        "frotaAG4Fuelings",
+        "frotaAG4Fuel",
+        "frotaAG4Abastecimentos"
+      ],
       columns: ["Data", "Veículo", "Local", "Alerta", "Ver", "Ações"],
       cells: record => [
         formatDate(getDate(record)),
@@ -476,11 +481,26 @@ function fuelingDriverText(record) {
     });
 
     const rows = [...filtered]
-      .sort((a, b) => String(getDate(b)).localeCompare(String(getDate(a))))
-      .map(record => `
-        <tr>${selectedHistory.cells(record)
-          .map(cell => `<td>${escapeHTML(cell)}</td>`).join("")}</tr>
-      `).join("");
+  .sort((a, b) => String(getDate(b)).localeCompare(String(getDate(a))))
+  .map(record => {
+    const recordIndex = selectedHistory.records.indexOf(record);
+
+    return `
+      <tr>${selectedHistory.cells(record).map(cell => {
+        if (selectedHistory === historyTypes.fuelings && cell === "Ver") {
+          return `<td><button type="button" data-fueling-action="view"
+                    data-index="${recordIndex}">Ver</button></td>`;
+        }
+
+        if (selectedHistory === historyTypes.fuelings && cell === "Ações") {
+          return `<td><button type="button" data-fueling-action="delete"
+                    data-index="${recordIndex}">Excluir</button></td>`;
+        }
+
+        return `<td>${escapeHTML(cell)}</td>`;
+      }).join("")}</tr>
+    `;
+  }).join("");
 
     historyList.innerHTML = filtered.length ? `
       <div class="history-table-wrap">
@@ -497,6 +517,59 @@ function fuelingDriverText(record) {
     historyEmpty.hidden = filtered.length > 0;
   }
 
+  historyList.addEventListener("click", event => {
+    const button = event.target.closest("[data-fueling-action]");
+    if (!button || selectedHistory !== historyTypes.fuelings) return;
+  
+    const record = fuelings[Number(button.dataset.index)];
+    if (!record) return;
+  
+    if (button.dataset.fuelingAction === "view") {
+      const details = [
+        `Veículo: ${fuelingVehicleText(record)}`,
+        `Motorista: ${fuelingDriverText(record)}`,
+        `Data: ${formatDate(getDate(record))}`,
+        `Litros: ${valueFrom(record, ["liters", "litros"]) || "—"}`,
+        `Valor: ${formatMoney(amountFrom(record, ["value", "cost", "amount", "valor", "total"]))}`,
+        `Quilometragem: ${valueFrom(record, ["odometer", "km"]) || "—"}`,
+        `Local: ${locationText(record)}`,
+        `Alerta: ${valueFrom(record, ["alert", "alerta"]) || "—"}`
+      ];
+  
+      alert(details.join("\n"));
+      return;
+    }
+  
+    if (confirm("Deseja excluir este abastecimento?")) {
+      const storageKey = selectedHistory.storageKeys.find(key => {
+        try {
+          const saved = JSON.parse(localStorage.getItem(key) || "null");
+          return Array.isArray(saved) &&
+            saved.some(item => item === fuelings[Number(button.dataset.index)]);
+        } catch {
+          return false;
+        }
+      });
+      
+      if (!storageKey) {
+        alert("Não foi possível localizar os dados para excluir.");
+        return;
+      }
+      
+      fuelings.splice(Number(button.dataset.index), 1);
+      localStorage.setItem(storageKey, JSON.stringify(fuelings));
+      document.querySelector("#fuelingCount").textContent = fuelings.length;
+      
+      const updatedTotal = fuelings.reduce((total, item) =>
+        total + amountFrom(item, ["value", "cost", "amount", "valor", "total"]), 0
+      );
+      
+      document.querySelector("#fuelingTotal").textContent =
+        `Total: ${formatMoney(updatedTotal)}`;
+      
+      renderHistory();
+    }
+  });
   document.querySelectorAll("[data-history]").forEach(card => {
     card.addEventListener("click", () => openHistory(card.dataset.history));
     card.addEventListener("keydown", event => {
