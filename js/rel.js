@@ -315,50 +315,135 @@ function fuelingDriverText(record) {
     return [name, plate].filter(Boolean).join(" — ") || `Veículo ${index + 1}`;
   }
 
+  const stockItems = readArray(["frotaAG4Stock"]);
+
+  function appliedItems(record) {
+    const items = valueFrom(record, [
+      "itemsApplied", "applied", "aplicados", "items", "itens"
+    ]);
+
+    if (Array.isArray(items)) {
+      return items.map(item =>
+        typeof item === "string"
+          ? item
+          : `${valueFrom(item, ["name", "nome", "item"]) || "Item"}${
+              valueFrom(item, ["quantity", "quantityUsed", "quantidade", "qtd"])
+                ? ` (${valueFrom(item, ["quantity", "quantityUsed", "quantidade", "qtd"])})`
+                : ""
+            }`
+      ).join(", ");
+    }
+
+    return items || "—";
+  }
+
+  function locationText(record) {
+    return valueFrom(record, [
+      "location", "local", "workshop", "mechanic", "oficina", "mecanico"
+    ]) || "—";
+  }
+
+  const stockItems = readArray(["frotaAG4Stock"]);
+
+  function appliedItems(record) {
+    const items = valueFrom(record, [
+      "itemsApplied", "applied", "aplicados", "items", "itens"
+    ]);
+
+    if (Array.isArray(items)) {
+      return items.map(item =>
+        typeof item === "string"
+          ? item
+          : `${valueFrom(item, ["name", "nome", "item"]) || "Item"}${
+              valueFrom(item, ["quantity", "quantityUsed", "quantidade", "qtd"])
+                ? ` (${valueFrom(item, ["quantity", "quantityUsed", "quantidade", "qtd"])})`
+                : ""
+            }`
+      ).join(", ");
+    }
+
+    return items || "—";
+  }
+
+  function locationText(record) {
+    return valueFrom(record, [
+      "location", "local", "workshop", "mechanic", "oficina", "mecanico"
+    ]) || "—";
+  }
+
   const historyTypes = {
     fuelings: {
       title: "Histórico de abastecimentos",
       records: fuelings,
-      columns: ["Data", "Veículo", "Litros", "Valor", "Km", "Consumo"],
+      columns: ["Data", "Veículo", "Local", "Alerta", "Ver", "Ações"],
       cells: record => [
         formatDate(getDate(record)),
         fuelingVehicleText(record),
-        `${Number(record.liters || 0).toLocaleString("pt-BR")} L`,
-        formatMoney(amountFrom(record, ["value", "cost", "amount", "valor", "total"])),
-        `${Number(record.odometer || 0).toLocaleString("pt-BR")} km`,
-        record.consumption == null
-          ? "—"
-          : `${Number(record.consumption).toLocaleString("pt-BR", {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2
-            })} km/L`
+        locationText(record),
+        valueFrom(record, ["alert", "alerta"]) || "—",
+        "Ver",
+        "Ações"
       ]
     },
+
     revisions: {
       title: "Histórico de revisões",
       records: revisions,
-      columns: ["Data", "Veículo", "Observação", "Aplicados", "Próxima"],
+      columns: [
+        "Data", "Veículo", "Km da revisão", "Próxima revisão",
+        "Descrição", "Local", "Aplicados", "Alerta"
+      ],
       cells: record => [
         formatDate(getDate(record)),
         vehicleText(record),
-        valueFrom(record, ["observation", "observations", "observacao", "observacoes", "description"]) || "—",
-        valueFrom(record, ["itemsApplied", "applied", "aplicados", "items", "itens"]) || "—",
-        valueFrom(record, ["next", "nextRevision", "proxima", "proximaRevisao"]) || "—"
+        `${Number(valueFrom(record, ["odometer", "km", "kilometers"])) || 0} km`,
+        `${Number(valueFrom(record, [
+          "nextRevisionOdometer", "nextOdometer", "next", "proxima"
+        ])) || 0} km`,
+        valueFrom(record, [
+          "description", "service", "observation", "observations",
+          "descricao", "servico"
+        ]) || "—",
+        locationText(record),
+        appliedItems(record),
+        valueFrom(record, ["alert", "alerta"]) || "—"
       ]
     },
+
     maintenances: {
       title: "Histórico de manutenções",
       records: maintenances,
-      columns: ["Data", "Veículo", "Observações", "Aplicados", "Custo"],
+      columns: ["Data", "Veículo", "Km", "Serviço", "Local", "Custo"],
       cells: record => [
         formatDate(getDate(record)),
         vehicleText(record),
-        valueFrom(record, ["observations", "observation", "observacoes", "observacao", "description"]) || "—",
-        valueFrom(record, ["itemsApplied", "applied", "aplicados", "items", "itens"]) || "—",
+        `${Number(valueFrom(record, ["odometer", "km", "kilometers"])) || 0} km`,
+        valueFrom(record, ["service", "description", "servico", "descricao"]) || "—",
+        locationText(record),
         formatMoney(amountFrom(record, ["cost", "amount", "valor", "total"]))
       ]
+    },
+
+    stock: {
+      title: "Histórico de estoque",
+      records: stockItems,
+      columns: ["Item", "ATD", "Mínimo", "Val Unit", "Situação"],
+      cells: record => {
+        const quantity = Number(record.quantity) || 0;
+        const minimum = Number(record.minimum) || 0;
+
+        return [
+          record.name || "—",
+          `${quantity.toLocaleString("pt-BR")} ${record.unit || ""}`.trim(),
+          `${minimum.toLocaleString("pt-BR")} ${record.unit || ""}`.trim(),
+          formatMoney(record.unitCost),
+          quantity <= minimum ? "Estoque baixo" : "Disponível"
+        ];
+      }
     }
   };
+
+    
 
   let selectedHistory = null;
 
@@ -399,8 +484,11 @@ function fuelingDriverText(record) {
 
     const chosenVehicles = selectedOptions(historyVehicle);
     const chosenMonths = selectedOptions(historyMonth);
+    const isStock = selectedHistory === historyTypes.stock;
 
     const filtered = selectedHistory.records.filter(record => {
+      if (isStock) return true;
+
       const vehicleIndex = getVehicleIndex(record);
       const month = String(getDate(record)).slice(0, 7);
 
@@ -409,39 +497,24 @@ function fuelingDriverText(record) {
              (chosenMonths.length === 0 || chosenMonths.includes(month));
     });
 
-    const groups = new Map();
-    filtered.forEach(record => {
-      const index = getVehicleIndex(record);
-      const key = index < 0 ? "unknown" : String(index);
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(record);
-    });
+    const rows = [...filtered]
+      .sort((a, b) => String(getDate(b)).localeCompare(String(getDate(a))))
+      .map(record => `
+        <tr>${selectedHistory.cells(record)
+          .map(cell => `<td>${escapeHTML(cell)}</td>`).join("")}</tr>
+      `).join("");
 
-    historyList.innerHTML = [...groups.entries()].map(([key, records]) => {
-      const label = key === "unknown"
-        ? "Veículo não identificado"
-        : getVehicleLabel(Number(key));
-
-      const rows = records
-        .sort((a, b) => String(getDate(b)).localeCompare(String(getDate(a))))
-        .map(record => `
-          <tr>${selectedHistory.cells(record)
-            .map(cell => `<td>${escapeHTML(cell)}</td>`).join("")}</tr>
-        `).join("");
-
-      return `
-        <section class="history-vehicle-group">
-          <h3>${escapeHTML(label)}</h3>
-          <div class="history-table-wrap">
-            <table class="history-table">
-              <thead><tr>${selectedHistory.columns
-                .map(column => `<th>${escapeHTML(column)}</th>`).join("")}</tr></thead>
-              <tbody>${rows}</tbody>
-            </table>
-          </div>
-        </section>
-      `;
-    }).join("");
+    historyList.innerHTML = filtered.length ? `
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>${selectedHistory.columns
+              .map(column => `<th>${escapeHTML(column)}</th>`).join("")}</tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    ` : "";
 
     historyEmpty.hidden = filtered.length > 0;
   }
