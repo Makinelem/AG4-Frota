@@ -184,11 +184,23 @@ function fuelingDriverText(record) {
     empty.hidden = records.length > 0;
   }
 
-  const fuelings = readArray([
+  const fuelingStorageKeys = [
     "frotaAG4Fuelings",
     "frotaAG4Fuel",
     "frotaAG4Abastecimentos"
-  ]);
+  ];
+  
+  const fuelingsKey = fuelingStorageKeys.find(key => {
+    try {
+      return Array.isArray(JSON.parse(localStorage.getItem(key) || "null"));
+    } catch {
+      return false;
+    }
+  });
+
+  const fuelings = fuelingsKey
+    ? JSON.parse(localStorage.getItem(fuelingsKey))
+    : [];
 
   const revisions = readArray([
     "frotaAG4Revisions",
@@ -212,7 +224,7 @@ function fuelingDriverText(record) {
     const type = String(valueFrom(entry, ["type", "tipo"])).toLowerCase();
     return type === "despesa" || type === "expense";
   });
-
+  
   const fuelingTotal = fuelings.reduce((total, item) =>
   total + amountFrom(item, ["value", "cost", "amount", "valor", "total"]), 0
 );
@@ -350,11 +362,8 @@ function fuelingDriverText(record) {
     fuelings: {
       title: "Histórico de abastecimentos",
       records: fuelings,
-      storageKeys: [
-        "frotaAG4Fuelings",
-        "frotaAG4Fuel",
-        "frotaAG4Abastecimentos"
-      ],
+      storageKey: fuelingsKey,
+
       columns: ["Data", "Veículo", "Local", "Alerta", "Ver", "Ações"],
       cells: record => [
         formatDate(getDate(record)),
@@ -541,23 +550,16 @@ function fuelingDriverText(record) {
     }
   
     if (confirm("Deseja excluir este abastecimento?")) {
-      const storageKey = selectedHistory.storageKeys.find(key => {
-        try {
-          const saved = JSON.parse(localStorage.getItem(key) || "null");
-          return Array.isArray(saved) &&
-            saved.some(item => item === fuelings[Number(button.dataset.index)]);
-        } catch {
-          return false;
-        }
-      });
-      
-      if (!storageKey) {
+      if (!selectedHistory.storageKey) {
         alert("Não foi possível localizar os dados para excluir.");
         return;
       }
-      
+
       fuelings.splice(Number(button.dataset.index), 1);
-      localStorage.setItem(storageKey, JSON.stringify(fuelings));
+      localStorage.setItem(
+        selectedHistory.storageKey,
+        JSON.stringify(fuelings)
+      );
       document.querySelector("#fuelingCount").textContent = fuelings.length;
       
       const updatedTotal = fuelings.reduce((total, item) =>
