@@ -184,11 +184,8 @@ function fuelingDriverText(record) {
     empty.hidden = records.length > 0;
   }
 
-  const fuelingStorageKeys = [
-    "frotaAG4Fuelings",
-    "frotaAG4Fuel",
-    "frotaAG4Abastecimentos"
-  ];
+  const fuelingsKey = "frotaAG4Fuelings";
+  const fuelings = readArray([fuelingsKey]);
   
   const fuelingsKey = fuelingStorageKeys.find(key => {
     try {
